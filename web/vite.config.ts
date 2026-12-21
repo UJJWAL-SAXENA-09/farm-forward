@@ -10,10 +10,6 @@ export default defineConfig({
     fs: { allow: [path.resolve(import.meta.dirname, "..")] },
     proxy: {
       "/api": "http://127.0.0.1:5050",
-      "/image-api": {
-        target: "http://127.0.0.1:8000",
-        rewrite: (value) => value.replace(/^\/image-api/, ""),
-      },
     },
   },
 });

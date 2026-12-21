@@ -1,144 +1,127 @@
 # Farm Forward
 
-Farm Forward is a college project by **Ujjwal Saxena** exploring crop recommendation from soil and weather data. The repository includes a React dashboard, an Express and MongoDB user API, a Jupyter notebook comparing crop classification models, the dataset used by the notebook, and an experimental FastAPI image endpoint.
+Farm Forward is a college project by **Ujjwal Saxena**. It combines a crop data dashboard, a trained crop recommendation model, and an account API in one website. React builds the dashboard; Express serves the frontend and API; MongoDB stores accounts. The model is trained in Python and exported as JSON for inference in Node, so deployment needs no Python process.
 
-> **Project status:** The dashboard explores real dataset records and manages user accounts. The crop recommendation model exists in the notebook only. The Node prediction routes are placeholders, and the image endpoint returns a fixed demonstration value.
+> **Scope:** Crop recommendation works end to end. Fertilizer, pest, and plant disease prediction need separate datasets and validated models. Their routes return `501` and the dashboard marks them unavailable. The separate experimental image endpoint returns a fixed demonstration value and is excluded from deployment.
 
-## Dashboard preview
+## Dashboard
 
-These are screenshots of the running React frontend. The values shown in the crop explorer are summaries of the included dataset.
+These screenshots were captured from the running website with its API and crop model connected.
 
-![Farm Forward dashboard showing crop profiles and dataset summary](docs/screenshots/dashboard-desktop.png)
+![Farm Forward dashboard overview](docs/screenshots/dashboard-desktop.png)
 
-![Crop explorer showing the coffee dataset profile](docs/screenshots/crop-explorer.png)
+![Crop recommendation showing a rice prediction](docs/screenshots/crop-recommendation.png)
 
 <details>
-<summary>Mobile dashboard</summary>
+<summary>Crop explorer and mobile view</summary>
 
-<img src="docs/screenshots/dashboard-mobile.png" alt="Farm Forward dashboard on a mobile screen" width="390" />
+![Crop explorer showing the coffee profile](docs/screenshots/crop-explorer.png)
+
+<img src="docs/screenshots/dashboard-mobile.png" alt="Farm Forward mobile dashboard" width="390" />
 
 </details>
 
-## What is here
+## Features
 
-| Area | Implemented behavior |
+| Area | What it does |
 | --- | --- |
-| Dashboard | Responsive crop explorer with search, seven measured features, dataset ranges and averages, API status, account forms, and a clearly marked service preview. |
-| User API | Registration, login with a 7 day JWT, profile read and update, password change and reset, and account deletion. Passwords and security answers are hashed with bcrypt. |
-| Crop analysis | Exploratory analysis and comparison of nine classification algorithms using a train/test split and feature scaling. |
-| Image API | Accepts an uploaded image and resizes it to 224 × 224, but returns the fixed value `345`; no image model is bundled. |
+| Crop recommendation | Accepts nitrogen, phosphorus, potassium, temperature, humidity, pH, and rainfall; returns a crop, two alternative class patterns, and a warning when an input is outside the dataset range. |
+| Crop explorer | Shows records and summary ranges for 22 crop classes from the included dataset. |
+| Accounts | Registration, login, profile update, password change and security question reset, and account deletion. Passwords and security answers are hashed. |
+| Research notebook | Explores the crop dataset and compares classification algorithms. |
+| Service status | Explains why fertilizer, pest, and plant disease tools are not yet available. |
 
-The notebook uses 2,200 examples across 22 crop labels. Inputs are nitrogen (`N`), phosphorus (`P`), potassium (`K`), temperature, humidity, pH, and rainfall. Its saved output reports 96.36% test accuracy for logistic regression and 99.55% for Gaussian Naive Bayes on an 80/20 split with `random_state=42`. These are notebook results, not a deployed prediction service or a field validation.
+The included crop dataset has **2,200 rows and 22 labels**. A Gaussian Naive Bayes classifier scored **99.55% on a 440-row holdout** using an 80/20 split with `random_state=42`. The exported classifier was then fitted on all 2,200 rows. That score measures performance on this dataset; it is **not field validation or planting advice**. See [`ml/train_crop_model.py`](ml/train_crop_model.py) for the reproducible export and [`api/ml/cropModel.js`](api/ml/cropModel.js) for inference.
 
 ## Repository layout
 
 ```text
-web/                         React and Vite dashboard
-compose.yaml                  Local MongoDB service
-docs/screenshots/             Screenshots from the running frontend
-api/                         Express, Mongoose, and JWT API
-  .env.example                API configuration template
-  server.js                   API entry point
-data/
-  crop_recommendation.csv     Dataset used by the notebook
-ml/
-  crop_recommendation.ipynb   Analysis and model comparison
-  image_api.py                Experimental FastAPI image endpoint
-  requirements.txt            Python dependencies
+api/                         Express API, accounts, and Node model inference
+data/crop_recommendation.csv  Crop dataset
+docs/screenshots/             Captures of the running website
+ml/crop_recommendation.ipynb  Original analysis notebook
+ml/train_crop_model.py        Reproducible model export
+ml/crop_model.json            Model used by the API
+ml/image_api.py               Separate, fixed-output image demo
+web/                         React and Vite frontend
+compose.yaml                  Local MongoDB
+render.yaml                   Free Render web service configuration
 ```
 
-## Run the dashboard and user API
+## Run locally
 
-Requirements: Node.js 20.19 or newer, npm, and MongoDB. The included Compose file starts MongoDB for local development. From the repository root:
-
-```bash
-docker compose up -d
-```
-
-In a second terminal, start the Node API:
-
-```bash
-cd api
-cp .env.example .env
-npm ci
-npm start
-```
-
-Edit `api/.env` before starting. Replace `JWT_SECRET` with a long random value. The sample `MONGO_URL` points to the Compose container; you can set it to another MongoDB server if preferred. `PORT` defaults to `5050`; `SALTROUND` controls bcrypt cost. The server starts only after the database connection succeeds.
-
-In a third terminal, start the dashboard:
-
-```bash
-cd web
-npm ci
-npm run dev
-```
-
-Open `http://127.0.0.1:5173/`. The crop explorer works without an account. Account actions require the Node API and MongoDB. Vite forwards `/api` requests to port `5050` and the optional `/image-api` requests to port `8000`. To stop local MongoDB later, run `docker compose down` from the repository root.
-
-If an already open tab is blank after reinstalling frontend packages, restart `npm run dev` and hard refresh the tab. The dev script rebuilds Vite's dependency cache on startup.
-
-To check it locally:
-
-```bash
-curl http://localhost:5050/api/v1/test/test-json
-```
-
-### API routes
-
-All paths below use `http://localhost:5050`. Protected routes require `Authorization: Bearer <token>` from the login response.
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/v1/auth/register` | Create a user |
-| `POST` | `/api/v1/auth/login` | Return a JWT and user profile |
-| `GET` | `/api/v1/user/getUser` | Read the signed in user's profile; protected |
-| `POST` | `/api/v1/user/updateUser` | Update name, address, phone, or security question; protected |
-| `POST` | `/api/v1/user/updatePassword` | Change password using the old password; protected |
-| `POST` | `/api/v1/user/resetPassword` | Reset password using email and a security answer |
-| `DELETE` | `/api/v1/user/deleteUser/:email` | Delete the signed in user's account; protected |
-| `GET` | `/api/v1/test/test-json` | Basic JSON check |
-| `POST` | `/api/v1/prediction/cropRecommendation` | Placeholder response |
-| `POST` | `/api/v1/prediction/fertilizerRecommendation` | Placeholder response |
-| `POST` | `/api/v1/prediction/pestPrediction` | Placeholder response |
-| `POST` | `/api/v1/prediction/plantDiseasePrediction` | Placeholder response |
-
-Registration accepts JSON with `userName`, `email`, `password`, `phone`, optional `address` (an array), and `security: {"question": "...", "answer": "..."}`. Login accepts `email` and `password`. The reset route accepts `email`, `newPassword`, and the same `security` object. For example:
-
-```bash
-curl -X POST http://localhost:5050/api/v1/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"userName":"Demo Farmer","email":"demo@example.com","password":"change-me","phone":"1234567890","address":[],"security":{"question":"First school?","answer":"Demo School"}}'
-```
-
-## Run the notebook or image API
+Requirements: Node.js 20.19+ and npm. Docker is optional if you already have MongoDB.
 
 From the repository root:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r ml/requirements.txt
-cd ml
-jupyter notebook crop_recommendation.ipynb
+docker compose up -d
+cp api/.env.example api/.env
+npm ci --prefix api
+npm ci --prefix web
 ```
 
-The notebook's dataset path is relative to `ml/`, so launch Jupyter from that directory. To run the separate image API, return to the repository root and run:
+Replace `JWT_SECRET` in `api/.env` with a long random value. The example `MONGO_URL` points to the local database. In separate terminals:
 
 ```bash
-python ml/image_api.py
+cd api && npm start
 ```
 
-Its health check is at `http://127.0.0.1:8000/test`. `POST /predict/` accepts a multipart `file` field and currently returns `{"prediction":345}` for a valid image. It is independent of the Node API.
+```bash
+cd web && npm run dev
+```
 
-## Current limits
+Open `http://127.0.0.1:5173/`. Vite forwards `/api` to the Node server on port `5050`. The server starts after MongoDB connects. For a production-style check, run `npm run build --prefix web` from the root and open `http://127.0.0.1:5050/`; the built frontend and API then share one origin. Stop local MongoDB with `docker compose down`.
 
-- The notebook does not export a trained model, and neither API loads one. The crop, fertilizer, pest, and disease routes in Express return a test message.
-- The dashboard calls those prototype routes only in its **Service preview**. It never presents a test response as a crop recommendation.
-- The image API has no classification model or label mapping. Its response is a demonstration value, not a diagnosis.
-- Authentication is a college project implementation. Before production use, add stronger input validation, abuse protection, account recovery controls, and automated integration tests.
-- The dataset's original download source was not recorded in the project files. It matches the structure of [Atharva Ingle's Crop Recommendation Dataset on Kaggle](https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset); verify provenance and reuse terms before using it outside this project.
+To retrain, install [`ml/requirements.txt`](ml/requirements.txt) and run `python ml/train_crop_model.py` from the root. Python is needed for training only. Launch Jupyter from `ml/` because the notebook's data path is relative to that folder.
+
+## Deploy for free
+
+The [`render.yaml`](render.yaml) Blueprint builds the frontend and API as **one Render Free web service**. The model runs in that Node process. MongoDB Atlas Free supplies the account database.
+
+1. Create a free **MongoDB Atlas M0** cluster, a database user, and a connection string in the form `mongodb+srv://.../farm_forward`. Use a strong password and keep the string out of Git.
+2. In Atlas **Network Access**, allow the Render service's outbound IP ranges. Render shows them under the service's **Connect → Outbound** area after creation. For initial setup, you can add a temporary range, then replace it with the Render ranges. `0.0.0.0/0` allows connections from anywhere and should not be a permanent setting.
+3. In Render, choose **New → Blueprint**, connect this GitHub repository, and apply `render.yaml` on the Free plan. Render will request `MONGO_URL`; paste the Atlas connection string. The Blueprint generates `JWT_SECRET` and sets `SALTROUND` and the Node version.
+4. Open the Render URL after the build. Check `/api/v1/test/test-json`, submit the sample crop form, and register a test account to confirm Atlas connectivity.
+
+Render Free has **512 MB RAM**, spins down after **15 minutes of inactivity**, and can take about a minute to wake. Free services share **750 instance hours per month** per workspace. Atlas M0 has **512 MB storage**. These limits suit a portfolio demo. Render's local filesystem is ephemeral, so account data belongs in Atlas. See [Render Free services](https://render.com/docs/free), [Render outbound IPs](https://render.com/docs/outbound-ip-addresses), and [Atlas Free cluster](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/).
+
+## API
+
+All routes are under `/api/v1`. Protected routes need `Authorization: Bearer <token>` from login.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/test/test-json` | Health check |
+| `POST` | `/prediction/cropRecommendation` | Trained crop model result |
+| `POST` | `/prediction/fertilizerRecommendation` | `501`, model unavailable |
+| `POST` | `/prediction/pestPrediction` | `501`, model unavailable |
+| `POST` | `/prediction/plantDiseasePrediction` | `501`, model unavailable |
+| `POST` | `/auth/register` | Create an account |
+| `POST` | `/auth/login` | Return JWT and profile |
+| `GET` | `/user/getUser` | Read profile; protected |
+| `POST` | `/user/updateUser` | Update profile; protected |
+| `POST` | `/user/updatePassword` | Change password; protected |
+| `POST` | `/user/resetPassword` | Reset with security question |
+| `DELETE` | `/user/deleteUser/:email` | Delete own account; protected |
+
+Example crop request:
+
+```bash
+curl -X POST http://127.0.0.1:5050/api/v1/prediction/cropRecommendation \
+  -H 'Content-Type: application/json' \
+  -d '{"N":90,"P":42,"K":43,"temperature":20.9,"humidity":82,"ph":6.5,"rainfall":203}'
+```
+
+Registration accepts `userName`, `email`, `password`, `phone`, optional `address` (array), and `security: {"question":"...","answer":"..."}`. Authentication routes have basic request limits. This is a college implementation; use test credentials and review account recovery and security controls before storing real user data.
+
+## Data and model limitations
+
+- The crop dataset's original download source was not recorded in the project files. It matches the structure of [Atharva Ingle's Crop Recommendation Dataset](https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset); verify provenance and reuse terms before commercial use.
+- Input checks reject clearly invalid measurements and warn about values outside the training dataset. Neither check proves the result is agronomically appropriate for a location or season.
+- The old [`ml/image_api.py`](ml/image_api.py) endpoint resizes images and returns a fixed value. It does not diagnose plants and is excluded from online deployment.
+- Fertilizer, pest, and disease models require suitable labeled data, licensing review, training, and validation. Their UI and API state this explicitly.
 
 ## Author
 
-**Ujjwal Saxena** — college project.
+**Ujjwal Saxena** — built as a college project.

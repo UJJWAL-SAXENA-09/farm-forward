@@ -1,57 +1,26 @@
+const { predictCrop, InputError } = require('../ml/cropModel');
 
-const cropRecommendationController = async(req , res) => {
-    try {
-        res.status(200).send({
-            success : true ,
-            message : 'test User Data API'
-        })
+const cropRecommendationController = (req, res) => {
+  try {
+    const prediction = predictCrop(req.body);
+    return res.status(200).json({ success: true, prediction });
+  } catch (error) {
+    if (error instanceof InputError) {
+      return res.status(400).json({ success: false, message: error.message });
     }
-    catch(error){
-        console.log('error in test api' , error)
-    }
-} ;
+    console.error('Crop prediction failed:', error);
+    return res.status(500).json({ success: false, message: 'Crop prediction failed.' });
+  }
+};
 
-const fertilizerRecommendationController = async(req , res) => {
-    try {
-        res.status(200).send({
-            success : true ,
-            message : 'test User Data API'
-        })
-    }
-    catch(error){
-        console.log('error in test api' , error)
-    }
-}
-
-
-const pestPredictionController = async(req , res) => {
-    try {
-        res.status(200).send({
-            success : true ,
-            message : 'test User Data API'
-        })
-    }
-    catch(error){
-        console.log('error in test api' , error)
-    }
-} ;
-
-const plantDiseasePredictionController = async(req , res) => {
-    try {
-        res.status(200).send({
-            success : true ,
-            message : 'test User Data API'
-        })
-    }
-    catch(error){
-        console.log('error in test api' , error)
-    }
-} ;
-
+const unavailable = (feature) => (_req, res) => res.status(501).json({
+  success: false,
+  message: `${feature} is not available: this project has no trained model for it.`,
+});
 
 module.exports = {
-    cropRecommendationController,
-    fertilizerRecommendationController ,
-    pestPredictionController ,
-    plantDiseasePredictionController
-} ;
+  cropRecommendationController,
+  fertilizerRecommendationController: unavailable('Fertilizer recommendation'),
+  pestPredictionController: unavailable('Pest prediction'),
+  plantDiseasePredictionController: unavailable('Plant disease prediction'),
+};

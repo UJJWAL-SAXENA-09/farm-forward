@@ -21,7 +21,8 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { api, checkImageApi, uploadDemoImage } from "./lib/api";
+import { api } from "./lib/api";
+import CropRecommendation from "./CropRecommendation";
 import type { User } from "./lib/api";
 import {
   cropName,
@@ -34,14 +35,15 @@ import {
 import type { CropProfile, Feature } from "./lib/crops";
 import "./index.css";
 
-type Section = "overview" | "explore" | "services" | "account";
+type Section = "overview" | "recommend" | "explore" | "services" | "account";
 type AuthMode = "sign-in" | "register" | "reset";
 type Notice = { kind: "success" | "error" | "info"; text: string };
 
 const nav = [
   { key: "overview", label: "Overview", icon: BarChart3 },
+  { key: "recommend", label: "Crop recommendation", icon: Sprout },
   { key: "explore", label: "Crop explorer", icon: Sprout },
-  { key: "services", label: "Service preview", icon: FlaskConical },
+  { key: "services", label: "Service status", icon: FlaskConical },
   { key: "account", label: "My account", icon: UserRound },
 ] as const;
 
@@ -109,9 +111,11 @@ function Metric({
 function Overview({
   onExplore,
   onServices,
+  onRecommend,
 }: {
   onExplore: () => void;
   onServices: () => void;
+  onRecommend: () => void;
 }) {
   const highlights = ["rice", "maize", "cotton", "coffee"];
   return (
@@ -124,9 +128,14 @@ function Overview({
             Explore the soil and climate measurements behind 22 crop labels. The
             numbers here describe the dataset, not a field recommendation.
           </p>
-          <button className="button button-light" onClick={onExplore}>
-            Explore crops <ArrowRight size={17} aria-hidden="true" />
-          </button>
+          <div className="welcome-actions">
+            <button className="button button-light" onClick={onRecommend}>
+              Try crop model <ArrowRight size={17} aria-hidden="true" />
+            </button>
+            <button className="button button-quiet" onClick={onExplore}>
+              Explore data
+            </button>
+          </div>
         </div>
         <div className="field-graphic" aria-hidden="true">
           <div className="field-sun" />
@@ -188,8 +197,8 @@ function Overview({
           <h3>What this dashboard can tell you</h3>
           <p>
             It summarizes a college project dataset and lets you inspect crop
-            conditions. The prediction endpoints are still prototypes and do not
-            produce advice.
+            conditions. The crop model suggests a class from those patterns;
+            confirm any decision with local agronomic guidance.
           </p>
         </div>
         <button className="text-link" onClick={onServices}>
@@ -322,92 +331,38 @@ function Explorer() {
   );
 }
 
-const prototypeRoutes = [
+const unavailableServices = [
   {
-    key: "cropRecommendation",
-    label: "Crop recommendation",
-    detail: "No trained crop model is connected.",
-  },
-  {
-    key: "fertilizerRecommendation",
     label: "Fertilizer recommendation",
-    detail: "No fertilizer logic is implemented.",
+    detail:
+      "A small public dataset exists, but no validated model is included here.",
   },
   {
-    key: "pestPrediction",
     label: "Pest prediction",
-    detail: "No pest model is connected.",
+    detail: "A separate image dataset and trained classifier are required.",
   },
   {
-    key: "plantDiseasePrediction",
     label: "Plant disease prediction",
-    detail: "No disease model is connected.",
+    detail: "A field-tested image classifier is not available in this project.",
   },
 ];
 
-function Services({ online }: { online: boolean | null }) {
-  const [results, setResults] = useState<Record<string, Notice>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const [imageOnline, setImageOnline] = useState<boolean | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [imageResult, setImageResult] = useState<Notice | null>(null);
-
-  async function checkRoute(key: string) {
-    setBusy(key);
-    try {
-      const result = await api.prototype(key);
-      setResults((current) => ({
-        ...current,
-        [key]: {
-          kind: "info",
-          text:
-            "Endpoint replied: “" +
-            (result.message || "Test response") +
-            "”. No prediction was generated.",
-        },
-      }));
-    } catch (error) {
-      setResults((current) => ({
-        ...current,
-        [key]: { kind: "error", text: errorText(error) },
-      }));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function checkImage() {
-    setImageOnline(await checkImageApi());
-  }
-
-  async function submitImage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file) return;
-    setBusy("image");
-    try {
-      const result = await uploadDemoImage(file);
-      setImageResult({
-        kind: "info",
-        text:
-          "Demo endpoint returned " +
-          result.prediction +
-          ". This is a fixed test value, not a diagnosis.",
-      });
-    } catch (error) {
-      setImageResult({ kind: "error", text: errorText(error) });
-    } finally {
-      setBusy(null);
-    }
-  }
-
+function Services({
+  online,
+  onRecommend,
+}: {
+  online: boolean | null;
+  onRecommend: () => void;
+}) {
   return (
     <>
       <div className="page-intro">
-        <p className="section-kicker">Service preview</p>
-        <h2>See what is connected.</h2>
+        <p className="section-kicker">Service status</p>
+        <h2>What works today.</h2>
         <p>
-          These controls show real API responses. Prototype routes are
-          deliberately separated from usable crop data.
+          The crop model and account API run together. The remaining routes
+          report that no model is available instead of returning a made-up
+          prediction.
         </p>
       </div>
       <div className="service-status panel">
@@ -415,8 +370,8 @@ function Services({ online }: { online: boolean | null }) {
           <Database size={23} aria-hidden="true" />
         </div>
         <div>
-          <h3>Account API</h3>
-          <p>Express server and MongoDB</p>
+          <h3>Account API and crop model</h3>
+          <p>Express, MongoDB, and trained crop inference</p>
         </div>
         <span className={"status-label " + (online ? "good" : "quiet")}>
           {online === null ? "Checking" : online ? "Connected" : "Unavailable"}
@@ -424,67 +379,44 @@ function Services({ online }: { online: boolean | null }) {
       </div>
       <div className="section-heading compact">
         <div>
-          <p className="section-kicker">Development endpoints</p>
-          <h2>Prediction routes</h2>
+          <p className="section-kicker">Available now</p>
+          <h2>Crop recommendation</h2>
         </div>
-        <span className="tag">Prototype only</span>
+      </div>
+      <div className="panel live-service">
+        <span className="service-icon">
+          <Sprout size={22} aria-hidden="true" />
+        </span>
+        <div>
+          <h3>Run the crop model</h3>
+          <p>
+            Enter nitrogen, phosphorus, potassium, temperature, humidity, pH,
+            and rainfall to get a crop label from the trained classifier.
+          </p>
+        </div>
+        <button className="button button-dark" onClick={onRecommend}>
+          Open model <ArrowRight size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="section-heading compact">
+        <div>
+          <p className="section-kicker">Not available yet</p>
+          <h2>Other predictions</h2>
+        </div>
+        <span className="tag">No trained models</span>
       </div>
       <div className="service-grid">
-        {prototypeRoutes.map((route) => (
-          <article className="panel service-card" key={route.key}>
+        {unavailableServices.map((service) => (
+          <article className="panel service-card" key={service.label}>
             <span className="service-icon">
               <FlaskConical size={20} aria-hidden="true" />
             </span>
-            <h3>{route.label}</h3>
-            <p>{route.detail}</p>
-            <button
-              className="button button-outline"
-              disabled={busy === route.key}
-              onClick={() => checkRoute(route.key)}
-            >
-              {busy === route.key ? "Checking…" : "Check endpoint"}{" "}
-              <ArrowRight size={16} aria-hidden="true" />
-            </button>
-            <StatusMessage notice={results[route.key] || null} />
+            <h3>{service.label}</h3>
+            <p>{service.detail}</p>
+            <span className="status-label quiet">Unavailable</span>
           </article>
         ))}
       </div>
-      <section className="panel image-service">
-        <div>
-          <p className="section-kicker">Optional Python service</p>
-          <h3>Image upload demo</h3>
-          <p>
-            This endpoint only resizes an image and returns a fixed number. It
-            does not run a model or identify a disease.
-          </p>
-          <button className="text-link" onClick={checkImage}>
-            Check image API <ArrowRight size={16} aria-hidden="true" />
-          </button>
-          {imageOnline !== null && (
-            <span
-              className={"status-label " + (imageOnline ? "good" : "quiet")}
-            >
-              {imageOnline ? "Available" : "Not running"}
-            </span>
-          )}
-        </div>
-        <form onSubmit={submitImage}>
-          <label htmlFor="demo-image">Try a sample image</label>
-          <input
-            id="demo-image"
-            type="file"
-            accept="image/*"
-            onChange={(event) => setFile(event.target.files?.[0] || null)}
-          />
-          <button
-            className="button button-dark"
-            disabled={!file || busy === "image"}
-          >
-            {busy === "image" ? "Sending…" : "Send to demo endpoint"}
-          </button>
-          <StatusMessage notice={imageResult} />
-        </form>
-      </section>
     </>
   );
 }
@@ -1080,11 +1012,17 @@ function App() {
             <Overview
               onExplore={() => navigate("explore")}
               onServices={() => navigate("services")}
+              onRecommend={() => navigate("recommend")}
             />
+          ) : section === "recommend" ? (
+            <CropRecommendation />
           ) : section === "explore" ? (
             <Explorer />
           ) : section === "services" ? (
-            <Services online={online} />
+            <Services
+              online={online}
+              onRecommend={() => navigate("recommend")}
+            />
           ) : (
             <Account
               key={user ? user.email : "guest"}

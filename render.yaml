@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: farm-forward
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix web && npm run build --prefix web && npm ci --omit=dev --prefix api
+    startCommand: node api/server.js
+    healthCheckPath: /api/v1/test/test-json
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: MONGO_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SALTROUND
+        value: '10'

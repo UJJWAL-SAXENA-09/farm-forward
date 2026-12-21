@@ -7,6 +7,13 @@ export type User = {
   usertype?: string;
 };
 
+export type CropPrediction = {
+  crop: string;
+  alternatives: string[];
+  outsideTrainingRange: string[];
+  model: string;
+};
+
 type Envelope = { success?: boolean; message?: string; error?: unknown };
 
 async function request<T>(
@@ -25,9 +32,7 @@ async function request<T>(
       },
     });
   } catch {
-    throw new Error(
-      "Cannot reach the account API. Start MongoDB and the Node server, then try again.",
-    );
+    throw new Error("Cannot reach the server. Please try again in a moment.");
   }
   const body = (await response.json().catch(() => ({}))) as Envelope;
   if (!response.ok || body.success === false) {
@@ -75,35 +80,9 @@ export const api = {
       { method: "DELETE" },
       token,
     ),
-  prototype: (route: string) =>
-    request<Envelope>("/prediction/" + route, { method: "POST", body: "{}" }),
+  cropRecommendation: (values: Record<string, number>) =>
+    request<{ prediction: CropPrediction }>("/prediction/cropRecommendation", {
+      method: "POST",
+      body: JSON.stringify(values),
+    }),
 };
-
-export async function checkImageApi() {
-  try {
-    const response = await fetch("/image-api/test");
-    if (!response.ok) return false;
-    const body = await response.json();
-    return body.status === "API is working!";
-  } catch {
-    return false;
-  }
-}
-
-export async function uploadDemoImage(file: File) {
-  const body = new FormData();
-  body.append("file", file);
-  let response: Response;
-  try {
-    response = await fetch("/image-api/predict/", { method: "POST", body });
-  } catch {
-    throw new Error("The optional image API is not running on port 8000.");
-  }
-  const result = (await response.json()) as {
-    prediction?: number;
-    error?: string;
-  };
-  if (!response.ok || result.error)
-    throw new Error(result.error || "The image could not be processed.");
-  return result;
-}

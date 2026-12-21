@@ -37,8 +37,7 @@ const getUserController = async (req , res) => {
         console.log(error) ;
         res.status(500).send({
             success : false ,
-            messsage : "Error in Get User API" ,
-            error
+            message : "Error in Get User API"
         })
     }
 
@@ -95,8 +94,7 @@ const updateUserController = async(req , res) => {
         console.log(error) ;
         res.status(500).send({
             success : false ,
-            messsage : "Error in Update User API" ,
-            error
+            message : "Error in Update User API"
         })
     }
 
@@ -165,8 +163,7 @@ const updatePasswordController = async(req , res) => {
         console.log(error) ;
         res.status(500).send({
             success : false ,
-            messsage : "Error in Updaete User API" ,
-            error
+            message : "Error in Update User API"
         })
     }
 
@@ -250,7 +247,6 @@ const resetPasswordController = async(req , res) =>{
         res.status(500).send({
             success: false,
             message: "Error in Reset Password API",
-            error,
         });
     }
 };
@@ -288,7 +284,7 @@ const deleteUserController = async (req, res) => {
     catch (error) {
         return res.status(500).json({
             success: false,
-            message: "Error deleting user", error
+            message: "Error deleting user"
         });
     }
 };
