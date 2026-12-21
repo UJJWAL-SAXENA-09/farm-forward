@@ -76,6 +76,8 @@ npm run dev
 
 Open `http://127.0.0.1:5173/`. The crop explorer works without an account. Account actions require the Node API and MongoDB. Vite forwards `/api` requests to port `5050` and the optional `/image-api` requests to port `8000`. To stop local MongoDB later, run `docker compose down` from the repository root.
 
+If an already open tab is blank after reinstalling frontend packages, restart `npm run dev` and hard refresh the tab. The dev script rebuilds Vite's dependency cache on startup.
+
 To check it locally:
 
 ```bash
