@@ -1,13 +1,29 @@
 # Farm Forward
 
-Farm Forward is a college project by **Ujjwal Saxena** exploring crop recommendation from soil and weather data. This repository brings the project work into one place: an Express and MongoDB user API, a Jupyter notebook comparing crop classification models, the dataset used by the notebook, and an experimental FastAPI image endpoint.
+Farm Forward is a college project by **Ujjwal Saxena** exploring crop recommendation from soil and weather data. The repository includes a React dashboard, an Express and MongoDB user API, a Jupyter notebook comparing crop classification models, the dataset used by the notebook, and an experimental FastAPI image endpoint.
 
-> **Project status:** The crop recommendation model exists in the notebook only. The Node prediction routes are placeholders, and the image endpoint returns a fixed demonstration value. There is no web or mobile client in this repository.
+> **Project status:** The dashboard explores real dataset records and manages user accounts. The crop recommendation model exists in the notebook only. The Node prediction routes are placeholders, and the image endpoint returns a fixed demonstration value.
+
+## Dashboard preview
+
+These are screenshots of the running React frontend. The values shown in the crop explorer are summaries of the included dataset.
+
+![Farm Forward dashboard showing crop profiles and dataset summary](docs/screenshots/dashboard-desktop.png)
+
+![Crop explorer showing the coffee dataset profile](docs/screenshots/crop-explorer.png)
+
+<details>
+<summary>Mobile dashboard</summary>
+
+<img src="docs/screenshots/dashboard-mobile.png" alt="Farm Forward dashboard on a mobile screen" width="390" />
+
+</details>
 
 ## What is here
 
 | Area | Implemented behavior |
 | --- | --- |
+| Dashboard | Responsive crop explorer with search, seven measured features, dataset ranges and averages, API status, account forms, and a clearly marked service preview. |
 | User API | Registration, login with a 7 day JWT, profile read and update, password change and reset, and account deletion. Passwords and security answers are hashed with bcrypt. |
 | Crop analysis | Exploratory analysis and comparison of nine classification algorithms using a train/test split and feature scaling. |
 | Image API | Accepts an uploaded image and resizes it to 224 × 224, but returns the fixed value `345`; no image model is bundled. |
@@ -17,6 +33,9 @@ The notebook uses 2,200 examples across 22 crop labels. Inputs are nitrogen (`N`
 ## Repository layout
 
 ```text
+web/                         React and Vite dashboard
+compose.yaml                  Local MongoDB service
+docs/screenshots/             Screenshots from the running frontend
 api/                         Express, Mongoose, and JWT API
   .env.example                API configuration template
   server.js                   API entry point
@@ -28,9 +47,15 @@ ml/
   requirements.txt            Python dependencies
 ```
 
-## Run the user API
+## Run the dashboard and user API
 
-Requirements: Node.js 20.19 or newer, npm, and a running MongoDB instance. From the repository root:
+Requirements: Node.js 20.19 or newer, npm, and MongoDB. The included Compose file starts MongoDB for local development. From the repository root:
+
+```bash
+docker compose up -d
+```
+
+In a second terminal, start the Node API:
 
 ```bash
 cd api
@@ -39,17 +64,27 @@ npm ci
 npm start
 ```
 
-Edit `api/.env` before starting. Set `MONGO_URL` to your MongoDB connection string and replace `JWT_SECRET` with a long random value. The sample URL points to a local MongoDB server. `PORT` defaults to `5000`; `SALTROUND` controls bcrypt cost. The server starts only after the database connection succeeds.
+Edit `api/.env` before starting. Replace `JWT_SECRET` with a long random value. The sample `MONGO_URL` points to the Compose container; you can set it to another MongoDB server if preferred. `PORT` defaults to `5050`; `SALTROUND` controls bcrypt cost. The server starts only after the database connection succeeds.
+
+In a third terminal, start the dashboard:
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/`. The crop explorer works without an account. Account actions require the Node API and MongoDB. Vite forwards `/api` requests to port `5050` and the optional `/image-api` requests to port `8000`. To stop local MongoDB later, run `docker compose down` from the repository root.
 
 To check it locally:
 
 ```bash
-curl http://localhost:5000/api/v1/test/test-json
+curl http://localhost:5050/api/v1/test/test-json
 ```
 
 ### API routes
 
-All paths below use `http://localhost:5000`. Protected routes require `Authorization: Bearer <token>` from the login response.
+All paths below use `http://localhost:5050`. Protected routes require `Authorization: Bearer <token>` from the login response.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -69,7 +104,7 @@ All paths below use `http://localhost:5000`. Protected routes require `Authoriza
 Registration accepts JSON with `userName`, `email`, `password`, `phone`, optional `address` (an array), and `security: {"question": "...", "answer": "..."}`. Login accepts `email` and `password`. The reset route accepts `email`, `newPassword`, and the same `security` object. For example:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/auth/register \
+curl -X POST http://localhost:5050/api/v1/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"userName":"Demo Farmer","email":"demo@example.com","password":"change-me","phone":"1234567890","address":[],"security":{"question":"First school?","answer":"Demo School"}}'
 ```
@@ -97,6 +132,7 @@ Its health check is at `http://127.0.0.1:8000/test`. `POST /predict/` accepts a 
 ## Current limits
 
 - The notebook does not export a trained model, and neither API loads one. The crop, fertilizer, pest, and disease routes in Express return a test message.
+- The dashboard calls those prototype routes only in its **Service preview**. It never presents a test response as a crop recommendation.
 - The image API has no classification model or label mapping. Its response is a demonstration value, not a diagnosis.
 - Authentication is a college project implementation. Before production use, add stronger input validation, abuse protection, account recovery controls, and automated integration tests.
 - The dataset's original download source was not recorded in the project files. It matches the structure of [Atharva Ingle's Crop Recommendation Dataset on Kaggle](https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset); verify provenance and reuse terms before using it outside this project.
